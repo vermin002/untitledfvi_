@@ -1,0 +1,156 @@
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = player:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+
+-- CIRCLE BUTTON
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 60, 0, 60)
+toggleButton.Position = UDim2.new(0, 20, 0.5, -30)
+toggleButton.Text = "●"
+toggleButton.TextScaled = true
+toggleButton.BackgroundColor3 = Color3.fromRGB(30,30,30)
+toggleButton.BackgroundTransparency = 0.3
+toggleButton.Parent = screenGui
+
+local corner = Instance.new("UICorner", toggleButton)
+corner.CornerRadius = UDim.new(1,0)
+
+-- WHITE OUTLINE
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.new(1,1,1)
+stroke.Thickness = 2
+stroke.Parent = toggleButton
+
+-- DRAG
+local dragging = false
+local dragInput, dragStart, startPos
+
+toggleButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = toggleButton.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+toggleButton.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement then
+		dragInput = input
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		local delta = input.Position - dragStart
+		toggleButton.Position = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+
+-- PANEL
+local panel = Instance.new("Frame")
+panel.Size = UDim2.new(0, 220, 0, 160)
+panel.Position = UDim2.new(0, 100, 0.5, -80)
+panel.BackgroundColor3 = Color3.fromRGB(20,20,20)
+panel.Visible = false
+panel.Parent = screenGui
+
+Instance.new("UICorner", panel)
+
+-- TITLE
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.Text = "VI HUB"
+title.TextScaled = true
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1,1,1)
+title.Parent = panel
+
+-- COLORS
+local OFF_COLOR = Color3.fromRGB(40,40,40)
+local ON_COLOR = Color3.fromRGB(0,170,0)
+
+-- NOCLIP BUTTON
+local noclipBtn = Instance.new("TextButton")
+noclipBtn.Size = UDim2.new(1, -20, 0, 40)
+noclipBtn.Position = UDim2.new(0, 10, 0, 40)
+noclipBtn.Text = "NOCLIP: OFF"
+noclipBtn.BackgroundColor3 = OFF_COLOR
+noclipBtn.Parent = panel
+
+-- INF JUMP BUTTON
+local infJumpBtn = Instance.new("TextButton")
+infJumpBtn.Size = UDim2.new(1, -20, 0, 40)
+infJumpBtn.Position = UDim2.new(0, 10, 0, 90)
+infJumpBtn.Text = "INF JUMP: OFF"
+infJumpBtn.BackgroundColor3 = OFF_COLOR
+infJumpBtn.Parent = panel
+
+-- FOOTER
+local footer = Instance.new("TextLabel")
+footer.Size = UDim2.new(1, 0, 0, 20)
+footer.Position = UDim2.new(0, 0, 1, -20)
+footer.Text = "MADE BY: @WSTDVI"
+footer.TextScaled = true
+footer.BackgroundTransparency = 1
+footer.TextColor3 = Color3.new(1,1,1)
+footer.Parent = panel
+
+-- TOGGLE PANEL
+toggleButton.MouseButton1Click:Connect(function()
+	panel.Visible = not panel.Visible
+end)
+
+-- STATES
+local noclip = false
+local infJump = false
+local character = player.Character or player.CharacterAdded:Wait()
+
+player.CharacterAdded:Connect(function(char)
+	character = char
+end)
+
+-- NOCLIP
+noclipBtn.MouseButton1Click:Connect(function()
+	noclip = not noclip
+	noclipBtn.Text = "NOCLIP: " .. (noclip and "ON" or "OFF")
+	noclipBtn.BackgroundColor3 = noclip and ON_COLOR or OFF_COLOR
+end)
+
+RunService.Stepped:Connect(function()
+	if noclip and character then
+		for _, part in pairs(character:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end
+end)
+
+-- INF JUMP
+infJumpBtn.MouseButton1Click:Connect(function()
+	infJump = not infJump
+	infJumpBtn.Text = "INF JUMP: " .. (infJump and "ON" or "OFF")
+	infJumpBtn.BackgroundColor3 = infJump and ON_COLOR or OFF_COLOR
+end)
+
+UIS.JumpRequest:Connect(function()
+	if infJump and character and character:FindFirstChildOfClass("Humanoid") then
+		character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+end)
